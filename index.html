@@ -21,7 +21,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 #reader::-webkit-scrollbar{display:none}
 .sl{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .pg{position:relative;aspect-ratio:1200/1960;height:min(100%,calc((100vw - 4px)*1960/1200));max-width:100vw}
-.im{position:absolute;inset:0;background:var(--paper) no-repeat 0 0/200% 200%;background-blend-mode:multiply}
+.im{position:absolute;inset:0;background:#fff}
+.im canvas{display:block;width:100%;height:100%}
+.wait{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mute);text-align:center;padding:30px}
+.nb{position:absolute;bottom:-4px;left:0;min-height:36px;padding:0 14px;border-radius:18px;background:var(--blue);color:#fff;font:600 14px system-ui,sans-serif;z-index:2}
+#notes img{display:block;max-width:100%;height:auto;margin:0 auto 14px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .hd,.ft{position:absolute;inset-inline:14px;display:none;justify-content:space-between;font:400 16px/1.4 Amiri,serif;color:var(--mute)}
 .hd{bottom:100%}.ft{top:100%;justify-content:center;font-size:18px}
 @media(max-aspect-ratio:11/20){.hd,.ft{display:flex}}
@@ -143,7 +147,7 @@ input[type=range]{width:100%;accent-color:var(--blue);height:32px;margin:0}
     <button id="add">إضافة صوت</button>
   </div>
   <div class="seek" id="seek" hidden><span id="t0">0:00</span><input type="range" id="pos" min="0" max="1000" value="0" aria-label="موضع التلاوة"><span id="t1">0:00</span></div>
-  <div class="key"><span><i style="background:#f0f"></i>يخالف حفصًا</span><span><i style="background:#00f"></i>هاء الضمير</span><span><i style="background:#f00"></i>صلة ميم الجمع</span></div>
+  <div class="key" id="key"></div>
   <div id="msg" role="status"></div>
 </div>
 
@@ -164,6 +168,7 @@ input[type=range]{width:100%;accent-color:var(--blue);height:32px;margin:0}
       <p>They go to the narration named at the top and stay on this phone only.</p>
     </div>
   </div></div>
+<div class="sheet" id="nsheet" role="dialog" aria-label="هامش شعبة"><div class="sh"><h2 id="ntitle"></h2><button data-x aria-label="إغلاق">✕</button></div><div class="sb" id="notes"></div></div>
 <div id="toast" role="status"></div>
 <audio id="au" preload="none"></audio>
 
@@ -184,15 +189,19 @@ let N,M,cur=1,curS=0,slides=[],mark=0;
 const surOf=p=>{let i=0;for(let k=0;k<114;k++)if(M.sp[k]<=p)i=k;return i};
 const juzOf=p=>{let j=0;for(let k=0;k<30;k++)if(M.jp[k]<=p)j=k;return j+1};
 
+/* the page of the open Mushaf that holds the same place: the same number where the layouts agree, else as far into the surah */
+function moved(old,s,p){if(old.pages===M.pages)return p;
+  const len=m=>(m.sp[s+1]||m.pages+1)-m.sp[s],a=len(old),b=len(M);return M.sp[s]+(a<2?0:Math.min(Math.max(b-1,0),Math.round((p-old.sp[s])/a*b)))}
 /* choose a narration: keep the same page where both Mushafs share the page layout, else the same surah */
 function choose(id,p,s){
-  const old=M,sur=s??curS,page=cur;
-  N=NAR[id];M=MUSHAFS[N.mushaf]||EMPTY;
+  const old=M,sur=s??curS,page=cur;near=[];
+  N=NAR[id];M=MUSHAFS[N.mushaf]||EMPTY;const key=M.key||[];
+  $('#key').innerHTML=key.map(([c,t])=>`<span><i style="${c?'background:'+c:'border:2px solid #f00;box-sizing:border-box'}"></i>${t}</span>`).join('');
   body.classList.toggle('empty',M===EMPTY);
   reader.innerHTML=Array.from({length:M.pages},(_,i)=>{const q=i+1;
     return M===EMPTY
      ?`<div class="sl"><div class="none"><b>سورة ${SN[i]}</b><i>${N.full}</i><p>لم يُضَف مصحف هذه الرواية بعد.<br>ستظهر صفحاته هنا بعد إضافة ملف PDF.</p></div></div>`
-     :`<div class="sl"><div class="pg"><div class="hd"><span>سورة ${SN[surOf(q)]}</span><span>الجزء ${ar(juzOf(q))}</span></div><div class="im" style="background-position:${i%2*100}% ${(i>>1)%2*100}%" role="img" aria-label="${N.full}، صفحة ${q}"></div><div class="rib"></div><div class="ft">${ar(q)}</div></div></div>`}).join('');
+     :`<div class="sl"><div class="pg"><div class="hd"><span>سورة ${SN[surOf(q)]}</span><span>الجزء ${ar(juzOf(q))}</span></div><div class="im" role="img" aria-label="${N.full}، صفحة ${q}"></div><div class="rib"></div><div class="ft">${ar(q)}</div></div></div>`}).join('');
   slides=[...reader.children];
   numW.innerHTML='<div class="pad"></div>'+slides.map((_,i)=>`<div>${i+1}</div>`).join('')+'<div class="pad"></div>';
   $('#rng').max=M.pages;
@@ -201,13 +210,72 @@ function choose(id,p,s){
   store.set('nar',id);
   mark=store.get('mark.'+id,0);
   $('#msg').textContent='';
-  go(p||(old&&old!==EMPTY&&old.sp===M.sp?page:M.sp[sur]),false,sur);
+  go(p||(old&&old!==EMPTY&&M!==EMPTY?moved(old,sur,page):M.sp[sur]),false,sur);
 }
 
 /* pages */
-/* each image file holds four pages, two across and two down; pages far from the open one are let go to save memory */
+/* A page is drawn on a canvas: the frame, the surah bands, then every letter where the Mushaf's file puts it.
+   Scanned Mushafs hold a picture of the text instead. Pages far from the open one are let go to save memory. */
+const PW=1200,PH=1960,GREEN='#2c7258',GOLD='#c49a3c';
+const files={},data={};
+window.Q10={add:(k,v,n)=>{data[n?k+n:k]=v}};
+const script=f=>files[f]||(files[f]=new Promise((ok,no)=>{const s=document.createElement('script');s.src='m/'+f+'.js';s.onload=()=>{s.remove();ok()};s.onerror=()=>{s.remove();delete files[f];no()};document.head.append(s)}));
+const books={};
+async function book(id){
+  if(books[id])return books[id];
+  return books[id]=(async()=>{
+    await script(id);
+    const bin=Uint8Array.from(atob(data[id]),c=>c.charCodeAt(0));delete data[id];delete files[id];
+    const buf=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const n=new DataView(buf).getUint32(0,true),b=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),t=b.cnt.reduce((a,c)=>a+c,0);
+    let o=4+n;const col=T=>{const a=new T(buf,o,t);o+=2*t;return a};
+    b.g=col(Uint16Array);b.c=col(Uint16Array);b.s=col(Uint16Array);b.x=col(Int16Array);b.y=col(Uint16Array);
+    b.at=[0];b.cnt.forEach((c,i)=>b.at.push(b.at[i]+c));b.path=[];
+    for(const k in books)if(k!==id&&k!==N.id)delete books[k];
+    return b})().catch(e=>{delete books[id];throw e})}
+let frameC;
+function frame(){
+  if(frameC)return frameC;
+  const c=frameC=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,PW,PH);
+  const ring=(a,b,f)=>{x.fillStyle=f;x.fillRect(a,a,PW-2*a,b-a);x.fillRect(a,PH-b,PW-2*a,b-a);x.fillRect(a,a,b-a,PH-2*a);x.fillRect(PW-b,a,b-a,PH-2*a)};
+  ring(4,8,GREEN);ring(12,38,GREEN);ring(42,45,GOLD);
+  const dia=(cx,cy,r,f)=>{x.fillStyle=f;x.beginPath();x.moveTo(cx-r,cy);x.lineTo(cx,cy-r);x.lineTo(cx+r,cy);x.lineTo(cx,cy+r);x.fill()};
+  for(const h of[1,0]){const L=h?PW:PH,n=Math.round((L-50)/26);for(let i=0;i<=n;i++)for(const e of[25,(h?PH:PW)-25]){const t=25+(L-50)*i/n;h?(dia(t,e,10,GOLD),dia(t,e,5.5,'#fff')):(dia(e,t,10,GOLD),dia(e,t,5.5,'#fff'))}}
+  return c}
+function band(x,y0,y1){
+  const a=62,b=PW-62,m=(y0+y1)/2,h=(y1-y0)/2-7;
+  x.fillStyle=GREEN;x.fillRect(a,y0,b-a,y1-y0);x.fillStyle=GOLD;x.fillRect(a+4,y0+4,b-a-8,y1-y0-8);x.fillStyle='#fff';x.fillRect(a+7,y0+7,b-a-14,y1-y0-14);
+  for(const[e,s]of[[a+7,1],[b-7,-1]]){
+    x.fillStyle=GREEN;x.beginPath();x.moveTo(e,m-h);x.lineTo(e+s*34,m-h);x.lineTo(e+s*(34+h*.75),m);x.lineTo(e+s*34,m+h);x.lineTo(e,m+h);x.fill();
+    x.fillStyle=GOLD;x.beginPath();x.moveTo(e+s*11,m);x.lineTo(e+s*26,m-15);x.lineTo(e+s*41,m);x.lineTo(e+s*26,m+15);x.fill()}}
+async function draw(id,m,p){
+  const c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d');
+  if(m.scan){
+    const f=m.scan+(Math.ceil(p/20));await script(f);const[w,h,d]=data[m.scan+(Math.ceil(p/20)*20-19)][(p-1)%20];
+    const i=new Image();i.src='data:image/webp;base64,'+d;await i.decode();
+    x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,PW,PH);
+    const full=p<3;if(!full)x.drawImage(frame(),0,0);
+    const W=full?PW:PW-124,H=full?PH:PH-122,k=Math.min(W/w,H/h);x.drawImage(i,(PW-w*k)/2,(PH-h*k)/2,w*k,h*k);return c}
+  const b=await book(id);x.drawImage(frame(),0,0);b.bands[p-1].forEach(q=>band(x,q[0],q[1]));
+  let px=0,last=-1;
+  for(let i=b.at[p-1];i<b.at[p];i++){
+    px+=b.x[i];const g=b.g[i],s=b.sc[b.s[i]];
+    if(b.c[i]!==last)x.fillStyle=b.cols[last=b.c[i]];
+    x.setTransform(s[0],0,0,-s[1],px/20,b.y[i]/20);x.fill(b.path[g]||(b.path[g]=new Path2D(b.shapes[g])))}
+  return c}
 let near=[];
-function load(p){const a=near;near=[];for(let q=p-2;q<=p+3;q++){const im=slides[q-1]?.querySelector('.im');if(im){near.push(im);if(!im.style.backgroundImage)im.style.backgroundImage=`url(${M.dir+Math.ceil(q/4)}.webp)`}}a.forEach(im=>near.includes(im)||(im.style.backgroundImage=''))}
+function load(p){
+  if(M===EMPTY)return;
+  const a=near,id=N.id,m=M;near=[];
+  for(const q of[p,p+1,p-1,p+2,p-2]){const im=slides[q-1]?.querySelector('.im');if(!im)continue;near.push(im);if(im.dataset.on)continue;
+    im.dataset.on=1;im.innerHTML='<div class="wait">جارٍ فتح الصفحة…</div>';
+    draw(N.mushaf,m,q).then(c=>{if(im.dataset.on)im.replaceChildren(c)}).catch(()=>{if(im.dataset.on){delete im.dataset.on;im.innerHTML='<div class="wait">تعذّر فتح الصفحة. تأكد من الاتصال بالإنترنت ثم أعد المحاولة.</div>'}})}
+  a.forEach(im=>{if(!near.includes(im)){delete im.dataset.on;const c=im.querySelector('canvas');if(c)c.width=0;im.replaceChildren()}});
+  if(m.scan){const on=new Set(near.map(im=>Math.ceil((slides.indexOf(im.closest('.sl'))+1)/20)));for(const k in data){const t=k.match(/^(.+?)(\d+)$/);if(t&&(t[1]!==m.scan||!on.has(Math.ceil(t[2]/20)))){delete data[k];delete files[t[1]+Math.ceil(t[2]/20)]}}}
+  if(m.notes)script('notes').then(()=>{if(M!==m)return;for(const q of[p-1,p,p+1]){const f=slides[q-1]?.querySelector('.pg');if(f&&data.notes[q]&&!f.querySelector('.nb')){const b=document.createElement('button');b.className='nb';b.textContent='هامش شعبة ('+ar(data.notes[q].length)+')';b.onclick=e=>{e.stopPropagation();showNotes(q)};f.append(b)}}}).catch(()=>{});
+}
+function showNotes(q){$('#ntitle').textContent='رواية شعبة، صفحة '+ar(q);$('#notes').innerHTML=data.notes[q].map(([w,h,d])=>`<img width="${Math.round(w*.8)}" height="${Math.round(h*.8)}" alt="هامش رواية شعبة" src="data:image/webp;base64,${d}">`).join('');sheet('nsheet')}
 function go(p,smooth,s){p=Math.max(1,Math.min(M.pages,p|0));slides[p-1].scrollIntoView({inline:'center',block:'nearest',behavior:smooth?'smooth':'auto'});setCur(p,s)}
 let scT;
 reader.addEventListener('scroll',()=>{clearTimeout(scT);scT=setTimeout(()=>{const p=Math.round(Math.abs(reader.scrollLeft)/reader.clientWidth)+1;if(p!==cur&&p<=M.pages)setCur(p)},90)},{passive:true});
@@ -259,7 +327,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft')go(cur+1,true);if(e.key==='ArrowRight')go(cur-1,true)});
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.id!==N.id)choose(b.dataset.id)});
 $('#qbtn').onclick=()=>{
-  $('#qlist').innerHTML=READERS.map(r=>`<div class="rd"><h3>${r.name}</h3><div>${r.n.map(n=>{const h=[n.mushaf&&'مصحف',(n.audio||saved(n.id).length)&&'صوت'].filter(Boolean).join(' + ');return`<button data-id="${n.id}" class="${n.id===N.id?'on':''}">${n.name}<small>${h||'لم يُضَف بعد'}</small></button>`}).join('')}</div></div>`).join('')+'<p class="src">نص المصاحف من الشبكة الإسلامية islamweb.net، والتلاوات من mp3quran.net</p>';
+  $('#qlist').innerHTML=READERS.map(r=>`<div class="rd"><h3>${r.name}</h3><div>${r.n.map(n=>{const h=[n.mushaf&&'مصحف',(n.audio||saved(n.id).length)&&'صوت'].filter(Boolean).join(' + ');return`<button data-id="${n.id}" class="${n.id===N.id?'on':''}">${n.name}<small>${h||'لم يُضَف بعد'}</small></button>`}).join('')}</div></div>`).join('')+'<p class="src">صفحات المصاحف مأخوذة كما هي من ملفات PDF: الشبكة الإسلامية islamweb.net، ومصحف المدينة النبوية (ورش وقالون)، ومصاحف نور (حفص وشعبة)، والتلاوات من mp3quran.net</p>';
   sheet('qsheet');$('#qlist .on').scrollIntoView({block:'center'})};
 $('#qlist').addEventListener('click',e=>{const b=e.target.closest('button');if(b){choose(b.dataset.id);sheet()}});
 

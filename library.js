@@ -1,8 +1,9 @@
 /* The app's contents. This is the only file to edit when a Mushaf or a recitation is added.
 
-   MUSHAFS  one entry for each set of page images; each image holds four pages
-            dir: how its image names begin, so 'b' means b1.webp, b2.webp and so on
+   MUSHAFS  one entry for each Mushaf; its pages are in the folder m
             pages: number of pages · sp: page each surah starts on · jp: page each juz starts on
+            scan: the beginning of its file names, for a scanned Mushaf (twenty pages in a file)
+            notes: true when it has margin notes · key: what its colours mean
    READERS  the ten readers, each with two narrators
             mushaf: a name from MUSHAFS, or "" while its PDF has not been added
             audio:  a web address that ends in "/" and holds 001.mp3 to 114.mp3,
@@ -13,40 +14,65 @@ const MADINA={
  sp:[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604],
  jp:[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582]
 };
+const NAFI={
+ pages:559,
+ sp:[1,2,43,66,92,111,131,154,163,180,192,205,217,223,229,234,247,258,269,276,286,294,304,312,321,328,338,346,356,364,370,373,376,385,391,397,402,409,414,422,431,436,442,448,451,455,459,463,468,470,473,476,479,481,484,487,490,495,498,501,504,506,507,508,510,512,514,517,519,521,523,525,527,528,530,532,534,535,537,538,540,540,541,543,544,545,545,546,547,548,549,549,550,551,551,552,552,553,554,554,555,555,555,556,556,557,557,557,558,558,558,559,559,559],
+ jp:[1,20,37,54,71,88,106,124,141,159,175,193,212,229,247,266,286,304,324,343,362,380,399,418,436,455,475,495,515,536]
+};
+/* the colour keys printed in the PDFs */
+const C={hafs:['#f0f','الحرف المخالف لحفص'],idgham:['#00f','الإدغام'],imala:['#f00','الإمالة'],sila:['#f00','صلة ميم الجمع'],ha:['#00f','هاء الضمير'],sakt:['#0cf','السكت'],ghunna:['#0cf','الغنة مع الخاء والغين'],ishmam:['#ff6500','إشمام الصاد صوت الزاي'],taqlil:['','التقليل']};
 const MUSHAFS={
- bazzi:{...MADINA,dir:'b'},
- qunbul:{...MADINA,dir:'u'}
+ qalun:{...NAFI,scan:'qalun'},
+ warsh:{...NAFI,scan:'warsh'},
+ bazzi:{...MADINA,key:[C.hafs,C.ha,C.sila]},
+ qunbul:{...MADINA,key:[C.hafs,C.ha,C.sila]},
+ 'duri-abu-amr':{...MADINA,key:[C.hafs,C.idgham,C.imala,C.taqlil]},
+ susi:{...MADINA,key:[C.hafs,C.idgham,C.imala,C.taqlil]},
+ hisham:{...MADINA,sp:[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,594,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604],key:[C.hafs,C.idgham,C.imala]},
+ 'ibn-dhakwan':{...MADINA,sp:[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,600,601,601,602,602,602,603,603,603,604,604,604],key:[C.hafs,C.idgham,C.imala]},
+ shuba:{...MADINA,scan:'hafs',notes:true,key:[['#0a8a3a','موضع يخالف فيه شعبة حفصًا، وروايته في الهامش']]},
+ hafs:{...MADINA,scan:'hafs',key:[['#0a8a3a','موضع يخالف فيه شعبة حفصًا']]},
+ khalaf:{...MADINA,key:[C.hafs,C.idgham,C.imala,C.sakt,C.ishmam]},
+ khallad:{...MADINA,sp:[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,594,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604],key:[C.hafs,C.idgham,C.imala,C.sakt,C.ishmam]},
+ 'abu-harith':{...MADINA,key:[C.hafs,C.idgham,C.imala,C.ishmam]},
+ 'duri-kisai':{...MADINA,key:[C.hafs,C.idgham,C.imala,C.ishmam]},
+ 'ibn-wardan':{...MADINA,key:[C.hafs,C.sila,C.ghunna,C.idgham]},
+ 'ibn-jammaz':{...MADINA,key:[C.hafs,C.sila,C.ghunna,C.idgham]},
+ ruways:{...MADINA,key:[C.hafs,C.imala,C.idgham]},
+ rawh:{...MADINA,key:[C.hafs,C.idgham]},
+ ishaq:{...MADINA,scan:'ishaq',key:[C.hafs,C.idgham,C.imala,['#ff6500','الإشمام']]},
+ idris:{...MADINA,key:[C.hafs,C.idgham,C.imala]}
 };
 const Q3='https://cdn.mp3quran.net/audio/';
 const READERS=[
  {name:'نافع المدني',of:'عن نافع',n:[
-  {id:'qalun',name:'قالون',mushaf:'',audio:Q3+'mahmoud-husary/r5/',by:'محمود خليل الحصري'},
-  {id:'warsh',name:'ورش',mushaf:'',audio:Q3+'mahmoud-husary/r3/',by:'محمود خليل الحصري'}]},
+  {id:'qalun',name:'قالون',mushaf:'qalun',audio:Q3+'mahmoud-husary/r5/',by:'محمود خليل الحصري'},
+  {id:'warsh',name:'ورش',mushaf:'warsh',audio:Q3+'mahmoud-husary/r3/',by:'محمود خليل الحصري'}]},
  {name:'ابن كثير المكي',of:'عن ابن كثير',n:[
   {id:'bazzi',name:'البزي',mushaf:'bazzi',audio:Q3+'ahmad-deeban/r4/',by:'أحمد ديبان'},
   {id:'qunbul',name:'قنبل',mushaf:'qunbul',audio:Q3+'ahmad-deeban/r3/',by:'أحمد ديبان'}]},
  {name:'أبو عمرو البصري',of:'عن أبي عمرو',n:[
-  {id:'duri-abu-amr',name:'الدوري',mushaf:'',audio:Q3+'mahmoud-husary/r4/',by:'محمود خليل الحصري'},
-  {id:'susi',name:'السوسي',mushaf:'',audio:'',by:''}]},
+  {id:'duri-abu-amr',name:'الدوري',mushaf:'duri-abu-amr',audio:Q3+'mahmoud-husary/r4/',by:'محمود خليل الحصري'},
+  {id:'susi',name:'السوسي',mushaf:'susi',audio:'',by:''}]},
  {name:'ابن عامر الشامي',of:'عن ابن عامر',n:[
-  {id:'hisham',name:'هشام',mushaf:'',audio:'',by:''},
-  {id:'ibn-dhakwan',name:'ابن ذكوان',mushaf:'',audio:Q3+'muftah-saltani/r5/',by:'مفتاح السلطني'}]},
+  {id:'hisham',name:'هشام',mushaf:'hisham',audio:'',by:''},
+  {id:'ibn-dhakwan',name:'ابن ذكوان',mushaf:'ibn-dhakwan',audio:Q3+'muftah-saltani/r5/',by:'مفتاح السلطني'}]},
  {name:'عاصم الكوفي',of:'عن عاصم',n:[
-  {id:'shuba',name:'شعبة',mushaf:'',audio:Q3+'ahmad-deeban/r2/',by:'أحمد ديبان'},
-  {id:'hafs',name:'حفص',mushaf:'',audio:Q3+'mahmoud-husary/r1/',by:'محمود خليل الحصري'}]},
+  {id:'shuba',name:'شعبة',mushaf:'shuba',audio:Q3+'ahmad-deeban/r2/',by:'أحمد ديبان'},
+  {id:'hafs',name:'حفص',mushaf:'hafs',audio:Q3+'mahmoud-husary/r1/',by:'محمود خليل الحصري'}]},
  {name:'حمزة الكوفي',of:'عن حمزة',n:[
-  {id:'khalaf',name:'خلف',mushaf:'',audio:'',by:''},
-  {id:'khallad',name:'خلاد',mushaf:'',audio:'',by:''}]},
+  {id:'khalaf',name:'خلف',mushaf:'khalaf',audio:'',by:''},
+  {id:'khallad',name:'خلاد',mushaf:'khallad',audio:'',by:''}]},
  {name:'الكسائي الكوفي',of:'عن الكسائي',n:[
-  {id:'abu-harith',name:'أبو الحارث',mushaf:'',audio:'',by:''},
-  {id:'duri-kisai',name:'الدوري',mushaf:'',audio:Q3+'muftah-saltani/r2/',by:'مفتاح السلطني'}]},
+  {id:'abu-harith',name:'أبو الحارث',mushaf:'abu-harith',audio:'',by:''},
+  {id:'duri-kisai',name:'الدوري',mushaf:'duri-kisai',audio:Q3+'muftah-saltani/r2/',by:'مفتاح السلطني'}]},
  {name:'أبو جعفر المدني',of:'عن أبي جعفر',n:[
-  {id:'ibn-wardan',name:'ابن وردان',mushaf:'',audio:'',by:''},
-  {id:'ibn-jammaz',name:'ابن جماز',mushaf:'',audio:'',by:''}]},
+  {id:'ibn-wardan',name:'ابن وردان',mushaf:'ibn-wardan',audio:'',by:''},
+  {id:'ibn-jammaz',name:'ابن جماز',mushaf:'ibn-jammaz',audio:'',by:''}]},
  {name:'يعقوب الحضرمي',of:'عن يعقوب',n:[
-  {id:'ruways',name:'رويس',mushaf:'',audio:'',by:''},
-  {id:'rawh',name:'روح',mushaf:'',audio:'',by:''}]},
+  {id:'ruways',name:'رويس',mushaf:'ruways',audio:'',by:''},
+  {id:'rawh',name:'روح',mushaf:'rawh',audio:'',by:''}]},
  {name:'خلف العاشر',of:'عن خلف العاشر',n:[
-  {id:'ishaq',name:'إسحاق',mushaf:'',audio:'',by:''},
-  {id:'idris',name:'إدريس',mushaf:'',audio:'',by:''}]}
+  {id:'ishaq',name:'إسحاق',mushaf:'ishaq',audio:'',by:''},
+  {id:'idris',name:'إدريس',mushaf:'idris',audio:'',by:''}]}
 ];
