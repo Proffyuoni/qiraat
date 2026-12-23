@@ -47,7 +47,7 @@ def job(a):
         loose=[tuple(round(v) for v in b[:4]) for b in P.get_text('blocks') if b[4].strip() and not any(r.contains(pymupdf.Point((b[0]+b[2])/2,(b[1]+b[3])/2)) for r in R)]
         li=[tuple(round(v) for v in x['bbox']) for x in P.get_image_info() if x['width']<400 and not any(r.contains(pymupdf.Point((x['bbox'][0]+x['bbox'][2])/2,(x['bbox'][1]+x['bbox'][3])/2)) for r in R)]
         left=(loose,li) if loose or li else ''
-    b=io.BytesIO();im.save(b,'webp',quality=82,method=5)
+    b=io.BytesIO();im.save(b,'webp',quality=74,method=5)
     return p,im.size,b.getvalue(),notes,left,bx
 if __name__=='__main__':
     k,f,out=sys.argv[1:4];n=N.get(k,604);tag=k.split('-')[0]
