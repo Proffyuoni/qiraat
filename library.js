@@ -40,10 +40,11 @@ const MUSHAFS={
  'ibn-jammaz':{...MADINA,key:[C.hafs,C.sila,C.ghunna,C.idgham]},
  ruways:{...MADINA,key:[C.hafs,C.imala,C.idgham]},
  rawh:{...MADINA,key:[C.hafs,C.idgham]},
- ishaq:{...MADINA,scan:'ishaq',key:[C.hafs,C.idgham,C.imala,['#ff6500','الإشمام']]},
+ ishaq:{...MADINA,key:[C.hafs,C.idgham,C.imala]},
  idris:{...MADINA,key:[C.hafs,C.idgham,C.imala]}
 };
 const Q3='https://cdn.mp3quran.net/audio/';
+const IA='https://archive.org/download/';
 const READERS=[
  {name:'نافع المدني',of:'عن نافع',n:[
   {id:'qalun',name:'قالون',mushaf:'qalun',audio:Q3+'mahmoud-husary/r5/',by:'محمود خليل الحصري'},
@@ -53,26 +54,26 @@ const READERS=[
   {id:'qunbul',name:'قنبل',mushaf:'qunbul',audio:Q3+'ahmad-deeban/r3/',by:'أحمد ديبان'}]},
  {name:'أبو عمرو البصري',of:'عن أبي عمرو',n:[
   {id:'duri-abu-amr',name:'الدوري',mushaf:'duri-abu-amr',audio:Q3+'mahmoud-husary/r4/',by:'محمود خليل الحصري'},
-  {id:'susi',name:'السوسي',mushaf:'susi',audio:'',by:''}]},
+  {id:'susi',name:'السوسي',mushaf:'susi',audio:IA+'Al-Quran_riwayat_As-Soosi_tilawat_abdulRashid_Sufi/',by:'عبد الرشيد صوفي'}]},
  {name:'ابن عامر الشامي',of:'عن ابن عامر',n:[
-  {id:'hisham',name:'هشام',mushaf:'hisham',audio:'',by:''},
+  {id:'hisham',name:'هشام',mushaf:'hisham',audio:IA+'nabil-hatim_hichem/',by:'نبيل حتيم'},
   {id:'ibn-dhakwan',name:'ابن ذكوان',mushaf:'ibn-dhakwan',audio:Q3+'muftah-saltani/r5/',by:'مفتاح السلطني'}]},
  {name:'عاصم الكوفي',of:'عن عاصم',n:[
   {id:'shuba',name:'شعبة',mushaf:'shuba',audio:Q3+'ahmad-deeban/r2/',by:'أحمد ديبان'},
   {id:'hafs',name:'حفص',mushaf:'hafs',audio:Q3+'mahmoud-husary/r1/',by:'محمود خليل الحصري'}]},
  {name:'حمزة الكوفي',of:'عن حمزة',n:[
-  {id:'khalaf',name:'خلف',mushaf:'khalaf',audio:'',by:''},
-  {id:'khallad',name:'خلاد',mushaf:'khallad',audio:'',by:''}]},
+  {id:'khalaf',name:'خلف',mushaf:'khalaf',audio:IA+'AbdulrasheedSoufi/',by:'عبد الرشيد صوفي'},
+  {id:'khallad',name:'خلاد',mushaf:'khallad',audio:IA+'Al-Quran_riwayat_Khallad_tilawat_Moftah_Assultany/',by:'مفتاح السلطني'}]},
  {name:'الكسائي الكوفي',of:'عن الكسائي',n:[
-  {id:'abu-harith',name:'أبو الحارث',mushaf:'abu-harith',audio:'',by:''},
+  {id:'abu-harith',name:'أبو الحارث',mushaf:'abu-harith',audio:IA+'002_20210502/',by:'مفتاح السلطني'},
   {id:'duri-kisai',name:'الدوري',mushaf:'duri-kisai',audio:Q3+'muftah-saltani/r2/',by:'مفتاح السلطني'}]},
  {name:'أبو جعفر المدني',of:'عن أبي جعفر',n:[
-  {id:'ibn-wardan',name:'ابن وردان',mushaf:'ibn-wardan',audio:'',by:''},
-  {id:'ibn-jammaz',name:'ابن جماز',mushaf:'ibn-jammaz',audio:'',by:''}]},
+  {id:'ibn-wardan',name:'ابن وردان',mushaf:'ibn-wardan',audio:IA+'002_20210429_20210429_0736/',by:'أحمد خليل شاهين'},
+  {id:'ibn-jammaz',name:'ابن جماز',mushaf:'ibn-jammaz',audio:IA+'002_20210430/',by:'مفتاح السلطني'}]},
  {name:'يعقوب الحضرمي',of:'عن يعقوب',n:[
-  {id:'ruways',name:'رويس',mushaf:'ruways',audio:'',by:''},
-  {id:'rawh',name:'روح',mushaf:'rawh',audio:'',by:''}]},
+  {id:'ruways',name:'رويس',mushaf:'ruways',audio:IA+'RowaisAnYaqoub/',by:'مفتاح السلطني'},
+  {id:'rawh',name:'روح',mushaf:'rawh',audio:IA+'Yasser-Alataly/',by:'ياسر السيد حسين العطالي'}]},
  {name:'خلف العاشر',of:'عن خلف العاشر',n:[
-  {id:'ishaq',name:'إسحاق',mushaf:'ishaq',audio:'',by:''},
-  {id:'idris',name:'إدريس',mushaf:'idris',audio:'',by:''}]}
+  {id:'ishaq',name:'إسحاق',mushaf:'ishaq',audio:IA+'ishaq_an_khalaf/',by:'مفتاح السلطني'},
+  {id:'idris',name:'إدريس',mushaf:'idris',audio:IA+'002_20210423/',by:'مفتاح السلطني'}]}
 ];

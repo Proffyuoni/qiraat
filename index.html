@@ -327,7 +327,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft')go(cur+1,true);if(e.key==='ArrowRight')go(cur-1,true)});
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.id!==N.id)choose(b.dataset.id)});
 $('#qbtn').onclick=()=>{
-  $('#qlist').innerHTML=READERS.map(r=>`<div class="rd"><h3>${r.name}</h3><div>${r.n.map(n=>{const h=[n.mushaf&&'مصحف',(n.audio||saved(n.id).length)&&'صوت'].filter(Boolean).join(' + ');return`<button data-id="${n.id}" class="${n.id===N.id?'on':''}">${n.name}<small>${h||'لم يُضَف بعد'}</small></button>`}).join('')}</div></div>`).join('')+'<p class="src">صفحات المصاحف مأخوذة كما هي من ملفات PDF: الشبكة الإسلامية islamweb.net، ومصحف المدينة النبوية (ورش وقالون)، ومصاحف نور (حفص وشعبة)، والتلاوات من mp3quran.net</p>';
+  $('#qlist').innerHTML=READERS.map(r=>`<div class="rd"><h3>${r.name}</h3><div>${r.n.map(n=>{const h=[n.mushaf&&'مصحف',(n.audio||saved(n.id).length)&&'صوت'].filter(Boolean).join(' + ');return`<button data-id="${n.id}" class="${n.id===N.id?'on':''}">${n.name}<small>${h||'لم يُضَف بعد'}</small></button>`}).join('')}</div></div>`).join('')+'<p class="src">صفحات المصاحف مأخوذة كما هي من ملفات PDF: الشبكة الإسلامية islamweb.net، ومصحف المدينة النبوية (ورش وقالون)، ومصاحف نور (حفص وشعبة)، والتلاوات من mp3quran.net و archive.org</p>';
   sheet('qsheet');$('#qlist .on').scrollIntoView({block:'center'})};
 $('#qlist').addEventListener('click',e=>{const b=e.target.closest('button');if(b){choose(b.dataset.id);sheet()}});
 
@@ -369,8 +369,8 @@ let now=null,url='',tok=0,shown=null;
 const I={play:'<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
 function find(id,s){const n=NAR[id],k=id+'/'+pad(s+1),f=id+'/full',one=/\.mp3$/i.test(n.audio);
   if(keys.includes(k))return{id,s,key:k};
-  if(n.audio&&!one)return{id,s,link:n.audio+pad(s+1)+'.mp3'};
   if(keys.includes(f))return{id,s:-1,key:f};
+  if(n.audio&&!one)return{id,s,link:n.audio+pad(s+1)+'.mp3'};
   if(one)return{id,s:-1,link:n.audio};
   return null}
 const same=(a,b)=>a&&b&&a.id===b.id&&a.s===b.s&&a.key===b.key;

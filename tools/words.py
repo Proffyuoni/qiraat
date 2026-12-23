@@ -39,12 +39,12 @@ def words(S,p,gs):
             out[t].append(g)
     return [w for w in out if w]
 NOSPACE={'khalaf','khallad','ibn-dhakwan','abu-harith'}
-NUM={'bazzi':(17,19),'qunbul':(167,168),'hisham':(21,23),'khalaf':(19,21),'khallad':(17,19),'susi':(18,20),'duri-kisai':(19,21),'duri-abu-amr':(23,25),'ibn-dhakwan':(21,23),'abu-harith':(19,21),'ruways':(167,168),'ibn-jammaz':(167,168),'ibn-wardan':(167,168),'rawh':(167,168),'idris':(167,168)}   # the two halves of the ayah rosette
+NUM={'bazzi':(17,19),'qunbul':(167,168),'hisham':(21,23),'khalaf':(19,21),'khallad':(17,19),'susi':(18,20),'duri-kisai':(19,21),'duri-abu-amr':(23,25),'ibn-dhakwan':(21,23),'abu-harith':(19,21),'ruways':(167,168),'ibn-jammaz':(167,168),'ibn-wardan':(167,168),'rawh':(167,168),'idris':(167,168),'ishaq':(167,168)}   # the two halves of the ayah rosette
 def isnum(S,w): return {g['g'] for g in w if g['f']=='HQPB2'}>=set(NUM[S.name])
-BOX={'qunbul':(100,753),'ruways':(110,740),'ibn-jammaz':(110,740),'ibn-wardan':(110,740),'rawh':(110,740),'idris':(110,740)}   # the old frame, page head, colour key and page number lie outside
+BOX={'qunbul':(100,753),'ruways':(110,740),'ibn-jammaz':(110,740),'ibn-wardan':(110,740),'rawh':(110,740),'idris':(110,740),'ishaq':(110,740)}   # the old frame, page head, colour key and page number lie outside
 def furniture(S,p,g):
     a,b=BOX.get(S.name,(0,690 if p==0 else 2000));return g['y']<a or g['y']>b
-BIG={'ruways','ibn-jammaz','ibn-wardan','rawh','idris'}   # typed at 15 to 17.5 points and without surah headings
+BIG={'ruways','ibn-jammaz','ibn-wardan','rawh','idris','ishaq'}   # typed at 15 to 17.5 points and without surah headings
 def body(S,p):
     G=[g for g in S.glyphs(p) if not furniture(S,p,g)]
     if S.name in BIG:   # bring the page to 14 points like the other PDFs; shapes and order stay the same
