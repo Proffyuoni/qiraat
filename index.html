@@ -394,10 +394,11 @@ $('#del').onclick=async e=>{const b=e.currentTarget;
 /* recitation */
 let now=null,url='',tok=0,shown=null;
 const I={play:'<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
+const linkTo=(n,s)=>n.swap?.[s+1]?.audio||n.audio+pad(s+1)+'.mp3';   // swap: another file for a surah whose recording is cut short
 function find(id,s){const n=NAR[id],k=id+'/'+pad(s+1),f=id+'/full',one=/\.mp3$/i.test(n.audio);
   if(keys.includes(k))return{id,s,key:k};
   if(keys.includes(f))return{id,s:-1,key:f};
-  if(n.audio&&!one)return{id,s,link:n.audio+pad(s+1)+'.mp3'};
+  if(n.audio&&!one)return{id,s,link:linkTo(n,s)};
   if(one)return{id,s:-1,link:n.audio};
   return null}
 const same=(a,b)=>a&&b&&a.id===b.id&&a.s===b.s&&a.key===b.key&&a.part===b.part;
@@ -405,7 +406,7 @@ const fmt=t=>{t=Math.floor(t||0);const h=Math.floor(t/3600),m=Math.floor(t/60)%6
 function showPlayer(){if(!N)return;
   const w=find(N.id,curS),on=same(w,now),playing=!!on&&!au.paused;
   $('#ptitle').textContent=w&&w.s<0?'المصحف كامل':'سورة '+SN[curS];
-  $('#pby').textContent=!w?'لم تُضَف تلاوة هذه الرواية بعد':w.key?'من ملفاتك':NAR[N.id].by;
+  $('#pby').textContent=!w?'لم تُضَف تلاوة هذه الرواية بعد':w.key?'من ملفاتك':NAR[N.id].swap?.[curS+1]?.by||NAR[N.id].by;
   if(shown!==playing){shown=playing;$('#pp').innerHTML=playing?I.pause:I.play}$('#pp').setAttribute('aria-label',playing?'إيقاف مؤقت':'تشغيل');
   $('#seek').hidden=!on;showMini();
   if(on){$('#t0').textContent=fmt(au.currentTime);const d=isFinite(au.duration)?au.duration:0;$('#t1').textContent=fmt(d);if(!drag)$('#pos').value=d?au.currentTime/d*1000:0}}
@@ -485,7 +486,7 @@ function verse(s,w){const U=P.by[s];let i=0;while(i<U.length-1&&U[i+1].w<=w)i++;
   return[a?U[a].w:0,z+1<U.length?Math.max(U[a].w,U[z+1].w-1):T[s].a.length-1]}
 function phrase(s,w){const q=T[s],[v0,v1]=verse(s,w);let a=w,z=w;while(a>v0&&q.a[a]-q.z[a-1]<100)a--;while(z<v1&&q.a[z+1]-q.z[z]<100)z++;return[a,z]}   // up to where the reciter pauses, never past the verse
 function range(m,u){
-  const s=u.r.s,q=T[s],g=(s,a,z)=>({s,wa:a,wz:z,a:T[s].a[a],z:T[s].z[z],link:NAR[N.id].audio+pad(s+1)+'.mp3'});
+  const s=u.r.s,q=T[s],g=(s,a,z)=>({s,wa:a,wz:z,a:T[s].a[a],z:T[s].z[z],link:linkTo(NAR[N.id],s)});
   if(m==='word'){const U=P.by[s],i=U.indexOf(u),n=U[i+1]?U[i+1].w-1:q.a.length-1;return[g(s,u.w,Math.max(u.w,Math.min(n,u.w+2)))]}
   if(m==='phrase')return[g(s,...phrase(s,u.w))];
   if(m==='ayah')return[g(s,...verse(s,u.w))];

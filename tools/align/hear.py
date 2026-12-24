@@ -11,7 +11,7 @@ def hear(w):
     return ''.join(o).replace('▁',' ').strip()
 R={'verse':[],'word':[]}
 for s in map(int,sys.argv[4].split(',')):
-    p=f'/tmp/hear_{k}_{s}.mp3';subprocess.run(['curl','-sfL','-o',p,A[k].replace('/download/','/cors/')+f'{s:03d}.mp3'],check=True);w=pcm(p);os.remove(p);d=np.load(f'{sys.argv[2]}/{k}/{s:03d}.npz');V=text(s);o=np.cumsum([0]+[len(v) for v in V]);T=[x for v in V for x in v]
+    p=f'/tmp/hear_{k}_{s}.mp3';subprocess.run(['curl','-sfL','-o',p,__import__('fetch').address(A[k],s).replace('/download/','/cors/')],check=True);w=pcm(p);os.remove(p);d=np.load(f'{sys.argv[2]}/{k}/{s:03d}.npz');V=text(s);o=np.cumsum([0]+[len(v) for v in V]);T=[x for v in V for x in v]
     for v in rng.choice(len(V),min(12,len(V)),replace=False): a,b=o[v],o[v+1];R['verse'].append((s,v+1,' '.join(T[a:b]),hear(w[int(d['st'][a]*16):int(d['en'][b-1]*16)])))
     for i in rng.choice(len(T),min(25,len(T)),replace=False): R['word'].append((s,int(i),T[i],hear(w[int(d['st'][i]*16):int(d['en'][i]*16)])))
 for n,r in R.items():
