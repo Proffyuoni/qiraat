@@ -4,11 +4,12 @@ import sys,json,subprocess
 from scipy.ndimage import uniform_filter1d
 from trim import find
 from align import *
+from fetch import part
 A=json.load(open(sys.argv[1]))
 for k in sys.argv[3:]:
     f=f'{sys.argv[2]}/{k}/001.npz';d=dict(np.load(f))
     if 'opened' in d: continue
-    p=f'/tmp/fa_{k}.mp3';subprocess.run(['curl','-sfL','--retry','3','-r','0-1600000','-o',p,A[k]+'001.mp3'],check=True);w=pcm(p)[:40*SR];os.remove(p)
+    p=f'/tmp/fa_{k}.mp3';assert part(A[k],1,0,1600000,p);w=pcm(p)[:40*SR];os.remove(p)
     e=np.sqrt(np.maximum(uniform_filter1d((w*w).astype(np.float64),SR),0));lp=listen(fbank((w*.1/np.maximum(e,.004)).astype(np.float32)))
     h=find(lp,'الحمدلله');i=find(lp[:int(h[0]/40)],normalize('أعوذ بالله من الشيطان الرجيم').replace(' ','')) if h[0]>4000 else None
     lo=i[1]-700 if i else 0;hi=h[0]   # the letters of the isti'adhah end near here; the sound of its last letter goes on a little

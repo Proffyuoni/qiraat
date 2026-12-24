@@ -3,6 +3,7 @@ Listen again to just those words and end them where the word itself ends: python
 import difflib,sys,os,json,glob,subprocess,time
 from multiprocessing import Pool
 from align import *
+from fetch import part
 LONG=4500
 OPEN={'الم','المص','الر','المر','كهيعص','طه','طسم','طس','يس','ص','حم','عسق','ق','ن'}   # the letters that open a surah are long by nature
 def find(lp,word):
@@ -22,7 +23,7 @@ def one(a):
     s=int(f[-7:-4]);T=[x for v in text(s) for x in v];st,en=d['st'].copy(),d['en'].copy();t=np.concatenate([[0],np.cumsum(d['d'])*1000]);out=[];ok=True
     if s not in(1,9) and d['basmala'][0]<0:   # was the basmala (or a takbir) taken for part of the first word?
         k=min(3,len(T));y=min(np.searchsorted(t[:-1],en[k-1]+300),len(d['at'])-1);p=f'/tmp/tr_{os.getpid()}.mp3'
-        if subprocess.run(['curl','-sfL','-m','60','-r',f"{d['at'][0]}-{d['at'][y]-1}",'-o',p,url+f'{s:03d}.mp3']).returncode==0:
+        if part(url,s,d['at'][0],d['at'][y]-1,p):
             w=pcm(p);os.remove(p);r=find(listen(fbank(np.concatenate([w,np.zeros(8000,np.float32)]))),''.join(text(1)[0]))
             if r and st[0]+900<r[1]<en[0]+900:
                 out.append((s,0,T[0],'opening',int(st[0]),int(r[1])));st[0]=r[1]-40;en[0]=max(en[0],st[0]+600);st[1]=max(st[1],en[0])
@@ -30,11 +31,7 @@ def one(a):
     for i in np.where(en-st>LONG)[0]:
         if i<2 and T[i] in OPEN: continue
         x,y=np.searchsorted(t[:-1],[max(0,st[i]-100),en[i]+100]);x=max(0,x-2);y=min(y,len(d['at'])-1);p=f'/tmp/tr_{os.getpid()}.mp3'
-        for n in range(4):
-            r=subprocess.run(['curl','-sfL','-m','60','-r',f"{d['at'][x]}-{d['at'][y]-1}",'-o',p,url+f'{s:03d}.mp3']).returncode
-            if r==0: break
-            time.sleep(2*n+1)
-        else: ok=False;continue
+        if not part(url,s,d['at'][x],d['at'][y]-1,p): ok=False;continue
         w=pcm(p);os.remove(p);w=w[max(0,int((st[i]-t[x])*16)):int((en[i]-t[x])*16)]
         lp=listen(fbank(np.concatenate([w,np.zeros(8000,np.float32)])));r=find(lp,T[i])
         if r is None: continue

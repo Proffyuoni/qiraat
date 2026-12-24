@@ -3,6 +3,7 @@ python3 skip.py /tmp/A.json <times folder> <narration>"""
 import sys,os,json,glob,subprocess
 from multiprocessing import Pool
 from align import *
+from fetch import part
 LIM=4000
 def one(a):
     f,url=a;d=dict(np.load(f))
@@ -10,7 +11,7 @@ def one(a):
     s=int(f[-7:-4]);t=np.concatenate([[0],np.cumsum(d['d'])*1000]);st,en=d['st'],d['en'];G=np.where(st[1:]-en[:-1]>LIM)[0];sk=[];out=[]
     for i in G:
         x=max(0,np.searchsorted(t[:-1],en[i])-1);y=min(np.searchsorted(t[:-1],st[i+1]),len(d['at'])-1);p=f'/tmp/sk_{os.getpid()}.mp3'
-        if subprocess.run(['curl','-sfL','-m','60','--retry','3','-r',f"{d['at'][x]}-{d['at'][y]-1}",'-o',p,url+f'{s:03d}.mp3']).returncode: return [(s,'not fetched')]
+        if not part(url,s,d['at'][x],d['at'][y]-1,p): return [(s,'not fetched')]
         w=pcm(p);os.remove(p);g=listen(fbank(w)).argmax(1);h=np.array([q for q,k in enumerate(g) if k and k!=30 and (q==0 or g[q-1]!=k)]);L=len(w)/SR
         mid=h[(h*FR>1)&(h*FR<L-1)];rms=float(np.sqrt((w[SR:-SR]**2).mean())) if len(w)>3*SR else 0
         if len(mid)/max(L-2,1)<.6: sk.append(int(i))
