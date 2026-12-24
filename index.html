@@ -453,7 +453,7 @@ async function times(id){const T=await open_('t-'+id);
   return T.map(q=>{if(!q||q.a)return q;q.a=[];q.z=[];let t=0;for(let i=0;i<q.t.length;i+=2){t+=q.t[i]*10;q.a.push(t);q.z.push(t+q.t[i+1]*10)}
     if(q.v){q.c=[0];for(const v of q.v)q.c.push(q.c[q.c.length-1]+v)}return q}),T}
 /* a time in ms to a place in the file, and back to the time of that place */
-const byteAt=(q,ms)=>{if(q.v){const i=Math.max(0,Math.min(q.v.length-1,Math.floor(ms/1000)));return[q.b[0]+q.c[i],i*1000]}
+const byteAt=(q,ms)=>{if(q.v){const i=Math.max(0,Math.min(q.v.length-1,Math.floor(ms/1000)));const f=Math.max(0,Math.min(1,(ms-30)/1000-i));return[Math.round(q.b[0]+q.c[i]+f*q.v[i]),(i+f)*1000]}
   const n=Math.max(0,Math.floor(ms/q.b[2]));return[q.b[0]+Math.floor(n*q.b[2]*q.b[1]),n*q.b[2]]};
 const sizes=[[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160],[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]];
 function sync(b,i=0){const len=i=>{if(i+4>b.length||b[i]!==255||(b[i+1]&224)!==224)return 0;const v=b[i+1]>>3&3,r=b[i+2]>>4,f=b[i+2]>>2&3;if(v===1||r<1||r>14||f===3)return 0;
