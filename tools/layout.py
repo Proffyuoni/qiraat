@@ -88,7 +88,8 @@ def need(ws,w):
         if c and c+GAP+x>w: n+=1;c=x
         else: c+=(GAP if c else 0)+x
     return n
-def layout(S,p,HIZB,SAJDA,log=None,Q=None):
+def layout(S,p,HIZB,SAJDA,log=None,Q=None,place=None):
+    """place, a list, is filled with (surah headings so far on the page, unit, left, right, top, bottom) for each word group drawn"""
     bl=blocks(S,p,HIZB,SAJDA,Q);ops=[];bands=[]
     fixed=sum(b[0]!='body' for b in bl);body=[(i,[width(u) for u in b[1]]) for i,b in enumerate(bl) if b[0]=='body']
     opening=p<2;rows=15-fixed
@@ -137,11 +138,13 @@ def layout(S,p,HIZB,SAJDA,log=None,Q=None):
             tot=CW if just else nat+GAP*kx*0+ (gp*(len(c)-1))+ (gp-GAP*kx)*sum(1 for u in c for v in u[1:] if v[3] is None)
             x=W/2+tot/2;lastx=1e9
             for ui,u in enumerate(c):
+                right=x-(gp if ui else 0)
                 for vi,(q,y,w,g0) in enumerate(u):
                     if ui or vi: x-=gp if (vi==0 or g0 is None) else max(g0,0)*kx
                     a,b=ext(w);x-=(b-a)*kx
                     assert x<=lastx and x>MX-14 and x+(b-a)*kx<W-MX+14,('order',S.name,p+1,r+1);lastx=x
                     for g in w: ops.append((S,q,g,x+(g['x']-a)*kx,base+(g['y']-y)*ky,kx,ky));used+=1
+                if place is not None: place.append((len(bands),u,x,right,y0,y0+pitch))
             if log is not None: log.append((p+1,r+1,kx,ky,gp/kx))
     nsrc=sum(len(w) for *_,ws in page(S,p) for w in ws)
     assert used==nsrc,(S.name,p+1,'glyphs',used,nsrc)
@@ -159,5 +162,5 @@ def signs(S,step=1):
 
 # the lone signs that mark a quarter (stays with the next word) and a prostration (stays with the word before), as signs() finds them
 SIGNS={'bazzi':(73,169),'qunbul':(13,12),'hisham':(78,166),'khalaf':(76,169),'khallad':(75,164),'susi':(75,170),'duri-kisai':(74,167),'duri-abu-amr':(76,168),'ibn-dhakwan':(76,167),'abu-harith':(74,167)}
-def make(S,p,Q,log=None):
-    a,b=SIGNS.get(S.name,(13,12));return layout(S,p,{('HQPB4',a)},{('HQPB4',b)},log,Q)
+def make(S,p,Q,log=None,place=None):
+    a,b=SIGNS.get(S.name,(13,12));return layout(S,p,{('HQPB4',a)},{('HQPB4',b)},log,Q,place)
