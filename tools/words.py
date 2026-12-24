@@ -9,7 +9,7 @@ def words(S,p,gs):
     """split a line at its spaces, right to left by position on the page"""
     real=[];sp=[]
     for g in gs:
-        blank=g['sp'] or (g['f'].startswith(('Times','ArabicTr','Deco')) and ink(S,p,g) is None)
+        blank=(g['sp'] or g['f'].startswith(('Times','ArabicTr','Deco'))) and ink(S,p,g) is None   # only what draws nothing: some of these PDFs label real letters and marks as a space
         (sp if blank else real).append(g)
     cut=sorted({round(g['x']+g['w']/2,2) for g in sp})
     if S.name in NOSPACE:   # these PDFs hold no space characters: a word ends where the letters leave a gap (3pt and more, inside a word it is 0)

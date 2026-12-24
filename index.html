@@ -31,6 +31,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 @media(max-aspect-ratio:11/20){.hd,.ft{display:flex}}
 .hl{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
 .hl i{position:absolute;border-radius:5px;background:#e9f3c9}
+.hl i.sel{background:#d3eaa0}
 .hl i.now{background:#ffd873}
 /* the small bar that chooses how much of the recitation a tap plays */
 #mini{position:fixed;inset:auto 0 0;z-index:4;background:var(--panel);box-shadow:0 -4px 18px rgba(0,0,0,.16);padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);display:none}
@@ -234,7 +235,7 @@ function choose(id,p,s){
   $('#rng').max=M.pages;
   $('#qname').textContent=N.full;
   $('#seg').innerHTML=N.reader.n.map(n=>`<button data-id="${n.id}" class="${n.id===id?'on':''}" aria-pressed="${n.id===id}">${n.name}</button>`).join('');
-  store.set('nar',id);if(typeof last!=='undefined'){last=null;$('#mini').classList.remove('show')}
+  store.set('nar',id);if(typeof last!=='undefined'){last=null;fresh=false;$('#mini').classList.remove('show')}
   mark=store.get('mark.'+id,0);
   $('#msg').textContent='';
   go(p||(old&&old!==EMPTY&&M!==EMPTY?moved(old,sur,page):M.sp[sur]),false,sur);
@@ -414,7 +415,7 @@ function stop(){tok++;au.pause();au.removeAttribute('src');now=null;list=[];clea
 async function ready(id){   // word places and times, so that the words light up during a whole surah too
   const m=NAR[id].mushaf;try{const[p,t]=await Promise.all([places(m),times(id)]);if(N.id===id&&!now?.part){P=Object.assign(p,{m});T=Object.assign(t,{id})}}catch(e){}}
 async function play(w){
-  stop();const t=tok;now=w;seen=0;$('#msg').textContent='';
+  stop();const t=tok;now=w;seen=0;fresh=false;$('#msg').textContent='';
   let src=w.link;
   if(w.part){list=w.part;return piece(0,t)}
   if(w.link&&!w.key&&(!T||T.id!==w.id))ready(w.id);
@@ -438,7 +439,7 @@ function step(d){if(!now||now.s<0)return;if(now.part)return stop();const s=now.s
 au.addEventListener('ended',()=>au.src.startsWith('data:')?0:now?.part?at+1<list.length?piece(at+1,tok):stop():now&&now.s>=0?step(1):stop());
 if('mediaSession'in navigator)for(const[a,f]of[['play',()=>au.play()],['pause',()=>au.pause()],['nexttrack',()=>step(1)],['previoustrack',()=>step(-1)]])try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}
 
-/* Tap a word to hear it.
+/* Tap a word to choose it, then press play to hear it: a touch alone never starts or stops the sound.
    m/p-<mushaf>.js  where every word is drawn: for each page, lines of [surah, top, bottom, then left, right, word, ends a verse, ...]
    m/t-<narration>.js  when every word is said: for each surah the place of the sound in the MP3 file and [gap, length] of each word in 1/100 s
    Words are numbered through the surah. Only the piece that is needed is fetched, so it starts and ends exactly. */
@@ -460,7 +461,7 @@ const sizes=[[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160],[0,32,40,48,56,64,
 function sync(b,i=0){const len=i=>{if(i+4>b.length||b[i]!==255||(b[i+1]&224)!==224)return 0;const v=b[i+1]>>3&3,r=b[i+2]>>4,f=b[i+2]>>2&3;if(v===1||r<1||r>14||f===3)return 0;
     return Math.floor((v===3?144:72)*sizes[v===3?1:0][r]*1000/([44100,48000,32000][f]/(v===3?1:v===2?2:4)))+(b[i+2]>>1&1)};
   for(;i<Math.min(b.length,6000);i++){const n=len(i);if(n&&(len(i+n)||i+n>=b.length))return i}return 0}
-let list=[],at=0,endT=0,fetched=new Map(),P=null,T=null,last=null,how=store.get('how','ayah');
+let list=[],at=0,endT=0,fetched=new Map(),P=null,T=null,last=null,fresh=false,how=store.get('how','ayah');
 function grab(link,q,g){   // the sound from g.a to g.z ms as a small file; its first ms is .t0
   const k=link+g.a+'-'+g.z;if(fetched.has(k))return fetched.get(k);
   const r=(async()=>{const[b0,t0]=byteAt(q,g.a),b1=g.z>=q.len-60?'':(q.v?byteAt(q,g.z+1000)[0]:byteAt(q,g.z+q.b[2]*1.5)[0]);
@@ -495,10 +496,17 @@ function range(m,u){
 /* sound may only start from a tap on iPhone, so wake the player inside the tap and fill it afterwards */
 const HUSH='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';let awake=false;
 function wake(){if(awake||now)return;awake=true;au.src=HUSH;au.play().catch(()=>{})}
+async function timed(id){if(!T||T.id!==id){T=null;try{const x=await times(id);if(id===N.id)T=Object.assign(x,{id})}catch(e){}}return T}
+/* choose: light up what would be played, without any sound */
+async function pick(u){
+  const id=N.id;last={id,u,sel:[[u.r.s,u.w,u.w]]};fresh=true;$('#mini').classList.add('show');$('#mmsg').textContent='';
+  if(how!=='word'&&how!=='surah')await timed(id);
+  if(id!==N.id||last?.u!==u)return;
+  last.sel=how==='surah'?[[u.r.s,0,1e9]]:how==='word'||!T?.[u.r.s]?last.sel:range(how,u).map(g=>[g.s,g.wa,g.wz]);mark_()}
 async function listen(u){
-  last={id:N.id,u};$('#mini').classList.add('show');$('#mmsg').textContent='';wake();mark_();
-  const id=N.id;if(!T||T.id!==id){try{const x=await times(id);T=Object.assign(x,{id})}catch(e){T=null;$('#mmsg').textContent='توقيت هذه الرواية لم يُضَف بعد، ويمكنك تشغيل السورة كاملة.';if(how!=='surah')return}}
-  if(id!==N.id||last.u!==u)return;
+  last.u=u;$('#mini').classList.add('show');$('#mmsg').textContent='';wake();
+  const id=N.id;if(how!=='surah'&&!await timed(id)){if(id===N.id)$('#mmsg').textContent='توقيت هذه الرواية لم يُضَف بعد، ويمكنك تشغيل السورة كاملة.';return}
+  if(id!==N.id||last?.u!==u)return;
   if(!T?.[u.r.s]&&how!=='surah'){$('#mmsg').textContent='توقيت هذه السورة لم يُضَف بعد، ويمكنك تشغيل السورة كاملة.';return}
   if(how==='surah'){const w=find(id,u.r.s);if(w)play(w);return}
   play({id,s:u.r.s,link:1,part:range(how,u).flatMap(hops)})}
@@ -509,25 +517,29 @@ async function tap(e){
   const im=slides[cur-1]?.querySelector('.im');if(!im||M===EMPTY)return openMenu(true);
   const b=im.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*PW,y=(e.clientY-b.top)/b.height*PH;
   if(x<30||x>PW-30||y<30||y>PH-30)return openMenu(true);
-  const id=N.id,m=N.mushaf;wake();
+  const id=N.id,m=N.mushaf;
   try{P=Object.assign(await places(m),{m})}catch(e){P=null;return openMenu(true)}
   if(id!==N.id)return;
   let best=null;for(const r of P.pages[cur-1])if(y>=r.y0&&y<=r.y1)for(const u of r.u){const d=Math.max(u.x0-x,x-u.x1,0);if(d<26&&(!best||d<best[0]))best=[d,u]}
-  best?listen(best[1]):openMenu(true)}
+  if(!best)return openMenu(true);
+  if(now&&!au.paused&&!au.src.startsWith('data:')){$('#mini').classList.add('show');return toast('أوقف التلاوة أولًا لتختار غيرها')}
+  if(fresh&&last?.u===best[1])return drop();   // a second touch takes the light away
+  pick(best[1])}
+function drop(){last=null;fresh=false;if(!now)$('#mini').classList.remove('show');mark_()}
 
 /* the light behind the words: green for what was chosen, yellow for the word being said */
 let lit='',seen=0;
 function mark_(s=-1,w=-1){
-  const part=now?.part,g=part&&list[at],c=g||null;let sc=null;
-  if(how!=='page'&&how!=='surah'&&c)sc=[c.s,c.wa,c.wz];
-  const key=[cur,N.id,sc,s,w,last?.u.w,last?.u.p].join();if(key===lit)return;lit=key;
+  const part=now?.part,c=part&&list[at]||null,own=(!now||fresh)&&last&&last.id===N.id;
+  const sc=own?last.sel:c&&how!=='page'&&how!=='surah'?[[c.s,c.wa,c.wz]]:[];
+  const key=[cur,N.id,own,sc,s,w].join();if(key===lit)return;lit=key;
   for(const e of reader.querySelectorAll('.hl'))e.remove();
   if(!P||P.m!==N.mushaf)return;
   const pg=slides[cur-1]?.querySelector('.pg');if(!pg)return;const L=document.createElement('div');L.className='hl';
   const box=(u0,u1,r,k)=>{const i=document.createElement('i');i.className=k;i.style.cssText=`left:${(u1.x0-4)/PW*100}%;width:${(u0.x1-u1.x0+8)/PW*100}%;top:${(r.y0+3)/PH*100}%;height:${(r.y1-r.y0-6)/PH*100}%`;L.append(i)};
   for(const r of P.pages[cur-1]){
-    if(sc&&r.s===sc[0]){const v=r.u.filter(u=>u.w>=sc[1]&&u.w<=sc[2]);if(v.length)box(v[0],v[v.length-1],r,'')}
-    let hit=s<0&&!now&&last&&last.id===N.id?r.u.filter(u=>u===last.u):r.s===s?r.u.filter(u=>u.w===w):[];
+    for(const q of sc)if(r.s===q[0]){const v=r.u.filter(u=>u.w>=q[1]&&u.w<=q[2]);if(v.length)box(v[0],v[v.length-1],r,own?'sel':'')}
+    let hit=r.s===s?r.u.filter(u=>u.w===w):[];
     if(!hit.length&&r.s===s){const v=r.u.filter(u=>u.w<w);const l=v[v.length-1],i=r.u.indexOf(l);if(l&&r.u[i+1]&&r.u[i+1].w>w)hit=[l]}
     for(const u of hit)box(u,u,r,'now')}
   pg.append(L)}
@@ -543,14 +555,14 @@ function follow(){
 setInterval(follow,70);
 function showMini(){const on=now&&!au.paused;$('#mp').innerHTML=on?I.pause:I.play;$('#mp').setAttribute('aria-label',on?'إيقاف مؤقت':'تشغيل');if(!now){$('#mp').classList.remove('load');mark_()}}
 function showHow(){for(const b of $('#how').children){b.classList.toggle('on',b.dataset.m===how);b.setAttribute('aria-pressed',b.dataset.m===how)}}
-$('#how').onclick=e=>{const b=e.target.closest('button');if(!b)return;how=b.dataset.m;store.set('how',how);showHow();if(last&&last.id===N.id)listen(last.u)};
-$('#mp').onclick=()=>{if(now&&(now.part||au.src)){au.paused?au.play().catch(()=>{}):au.pause();if(!au.paused&&now.part)until(list[at].z-list[at].t0,tok)}else if(last&&last.id===N.id)listen(last.u)};
+$('#how').onclick=e=>{const b=e.target.closest('button');if(!b)return;how=b.dataset.m;store.set('how',how);showHow();if(last&&last.id===N.id){if(now)stop();pick(last.u)}};
+$('#mp').onclick=()=>{if(fresh&&last?.id===N.id&&(!now||au.paused))return listen(last.u);if(now&&(now.part||au.src)){au.paused?au.play().catch(()=>{}):au.pause();if(!au.paused&&now.part)until(list[at].z-list[at].t0,tok)}else if(last&&last.id===N.id)listen(last.u)};
 $('#mm').onclick=()=>openMenu(true);
-$('#mx').onclick=()=>{stop();last=null;$('#mini').classList.remove('show');mark_()};
+$('#mx').onclick=()=>{stop();last=null;fresh=false;$('#mini').classList.remove('show');mark_()};
 au.addEventListener('play',()=>{if(now?.part&&list[at]&&list[at].t0!=null&&!au.src.startsWith('data:'))until(list[at].z-list[at].t0,tok)});
 $('#pos').addEventListener('change',()=>{if(now&&!now.part)now.seeked=true});
 showHow();
-if(!store.get('taught',0)){store.set('taught',1);setTimeout(()=>toast('اضغط أي كلمة لتسمعها'),1500)}
+if(!store.get('taught2',0)){store.set('taught2',1);setTimeout(()=>toast('اضغط كلمة لتحديدها، ثم زر التشغيل'),1500)}
 
 /* start where the reader left off */
 const fromHash=()=>{const m=location.hash.match(/^#(.+)-(\d+)$/);return m&&NAR[m[1]]?[m[1],+m[2]]:null};

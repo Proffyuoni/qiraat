@@ -15,7 +15,7 @@ def edge(line,start,step):
     return y
 def box(k,A):
     g=A.astype(int).min(2);h,w=g.shape
-    if k in N: return 124,141,632,934
+    if k in N: return 124,(137 if k=='qalun' else 141),632,934   # Qalun: the highest vowel marks begin just under the frame
     mid=(lambda a:a[int(len(a)*.15):int(len(a)*.6)])
     if k=='hafs-shuba':
         dk=g<110;runs=lambda v:[(int(q[0]),int(q[-1])) for q in np.split(v,np.where(np.diff(v)>1)[0]+1) if len(q)]
