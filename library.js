@@ -79,6 +79,6 @@ const READERS=[
    swap:{12:{audio:IA+'way2sona_20160115_2312/raoh_012.mp3',by:'يوسف بن نوح أحمد'}}}]},
  {name:'خلف العاشر',of:'عن خلف العاشر',n:[
   {id:'ishaq',name:'إسحاق',mushaf:'ishaq',audio:IA+'ishaq_an_khalaf/',by:'مفتاح السلطني',
-   swap:{46:{audio:IA+'sltny-eshaaq/046_2.mp3'}}},
+   swap:{46:{audio:IA+'eshaq-3n-khaz/Eshaq-3n-Khalaf_046.mp3',by:'يوسف بن نوح أحمد'}}},
   {id:'idris',name:'إدريس',mushaf:'idris',audio:IA+'002_20210423/',by:'مفتاح السلطني'}]}
 ];
