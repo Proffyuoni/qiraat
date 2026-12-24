@@ -410,10 +410,13 @@ function showPlayer(){if(!N)return;
   $('#seek').hidden=!on;showMini();
   if(on){$('#t0').textContent=fmt(au.currentTime);const d=isFinite(au.duration)?au.duration:0;$('#t1').textContent=fmt(d);if(!drag)$('#pos').value=d?au.currentTime/d*1000:0}}
 function stop(){tok++;au.pause();au.removeAttribute('src');now=null;list=[];clearTimeout(endT);if(url)URL.revokeObjectURL(url);url='';showPlayer()}
+async function ready(id){   // word places and times, so that the words light up during a whole surah too
+  const m=NAR[id].mushaf;try{const[p,t]=await Promise.all([places(m),times(id)]);if(N.id===id&&!now?.part){P=Object.assign(p,{m});T=Object.assign(t,{id})}}catch(e){}}
 async function play(w){
-  stop();const t=tok;now=w;$('#msg').textContent='';
+  stop();const t=tok;now=w;seen=0;$('#msg').textContent='';
   let src=w.link;
   if(w.part){list=w.part;return piece(0,t)}
+  if(w.link&&!w.key&&(!T||T.id!==w.id))ready(w.id);
   if(w.key){const f=mem[w.key]||await tx('readonly',s=>s.get(w.key)).catch(()=>null);if(t!==tok)return;if(!f)return fail();src=url=URL.createObjectURL(f)}
   au.src=src;
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:w.s<0?'المصحف كامل':'سورة '+SN[w.s],artist:NAR[w.id].full,album:'القراءات العشر'});
@@ -497,7 +500,9 @@ async function listen(u){
   if(id!==N.id||last.u!==u)return;
   if(!T?.[u.r.s]&&how!=='surah'){$('#mmsg').textContent='توقيت هذه السورة لم يُضَف بعد، ويمكنك تشغيل السورة كاملة.';return}
   if(how==='surah'){const w=find(id,u.r.s);if(w)play(w);return}
-  play({id,s:u.r.s,link:1,part:range(how,u)})}
+  play({id,s:u.r.s,link:1,part:range(how,u).flatMap(hops)})}
+/* some recordings are empty for a long time between two verses: play the two sides without it */
+function hops(g){const q=T[g.s],o=[];let a=g.wa;for(const k of q.s||[])if(k>=a&&k<g.wz){o.push({...g,wa:a,wz:k,a:q.a[a],z:q.z[k]});a=k+1}o.push({...g,wa:a,a:q.a[a]});return o}
 async function tap(e){
   if(e.target.closest('button'))return;
   const im=slides[cur-1]?.querySelector('.im');if(!im||M===EMPTY)return openMenu(true);
@@ -510,7 +515,7 @@ async function tap(e){
   best?listen(best[1]):openMenu(true)}
 
 /* the light behind the words: green for what was chosen, yellow for the word being said */
-let lit='';
+let lit='',seen=0;
 function mark_(s=-1,w=-1){
   const part=now?.part,g=part&&list[at],c=g||null;let sc=null;
   if(how!=='page'&&how!=='surah'&&c)sc=[c.s,c.wa,c.wz];
@@ -530,8 +535,9 @@ function follow(){
   const g=now.part?list[at]:null,s=g?g.s:now.s,q=T[s];if(!g&&q.v&&now.seeked)return mark_();   // after a jump, the clock of a variable-rate file cannot be trusted
   const ms=(g?g.t0||0:0)+au.currentTime*1000;let a=0,z=q.a.length-1;if(ms<q.a[0]-50)return mark_();while(a<z){const m=(a+z+1)>>1;q.a[m]<=ms+40?a=m:z=m-1}
   if(g)a=Math.max(g.wa,Math.min(g.wz,a));
+  else if(!q.v&&q.s?.includes(a)&&ms>q.z[a]+500&&ms<q.a[a+1]-1500){au.currentTime=(q.a[a+1]-300)/1000;return}
   const U=P.by[s];let i=0,j=U.length-1;while(i<j){const m=(i+j+1)>>1;U[m].w<=a?i=m:j=m-1}
-  if(U[i]&&U[i].p!==cur&&(how==='surah'||!g||g.wz>g.wa)&&!body.classList.contains('open'))go(U[i].p,true,s);
+  if(U[i]&&!body.classList.contains('open')){const p=U[i].p;if(p!==cur&&(!seen||seen===cur)&&(!g||g.wz>g.wa))go(p,true,s);seen=p}   // turns the page, unless the reader has swiped away
   mark_(s,a)}
 setInterval(follow,70);
 function showMini(){const on=now&&!au.paused;$('#mp').innerHTML=on?I.pause:I.play;$('#mp').setAttribute('aria-label',on?'إيقاف مؤقت':'تشغيل');if(!now){$('#mp').classList.remove('load');mark_()}}
