@@ -45,8 +45,14 @@ BOX={'qunbul':(100,753),'ruways':(110,740),'ibn-jammaz':(110,740),'ibn-wardan':(
 def furniture(S,p,g):
     a,b=BOX.get(S.name,(0,690 if p==0 else 2000));return g['y']<a or g['y']>b
 BIG={'ruways','ibn-jammaz','ibn-wardan','rawh','idris','ishaq'}   # typed at 15 to 17.5 points and without surah headings
+# Nine words where the PDF prints two vowels on one letter; the owner of the app chose on 2026-12-24 to leave out the extra one.
+# (PDF, page): marks to leave out, as (font, glyph, x, y) on the PDF page. Everything else is drawn exactly as in the PDF.
+EXTRA={('bazzi',51):[('HQPB4',2,189,196),('HQPB4',2,403,236)],('bazzi',594):[('HQPB4',9,166,577)],
+       ('qunbul',51):[('HQPB4',192,189,188),('HQPB4',192,403,229)],('qunbul',292):[('HQPB4',174,298,229)],('qunbul',594):[('HQPB4',201,166,553)],
+       ('hisham',310):[('HQPB4',20,395,256)],('ibn-dhakwan',310):[('HQPB4',20,395,250)]}
 def body(S,p):
-    G=[g for g in S.glyphs(p) if not furniture(S,p,g)]
+    x=EXTRA.get((S.name,p+1),())
+    G=[g for g in S.glyphs(p) if not furniture(S,p,g) and (g['f'],g['g'],round(g['x']),round(g['y'])) not in x]
     if S.name in BIG:   # bring the page to 14 points like the other PDFs; shapes and order stay the same
         import collections
         f=14/collections.Counter(g['z'] for g in G if g['f'].startswith('HQPB')).most_common(1)[0][0]
