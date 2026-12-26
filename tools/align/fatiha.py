@@ -4,8 +4,8 @@ import sys,json,subprocess
 from scipy.ndimage import uniform_filter1d
 from trim import find
 from align import *
-from fetch import part
-A=json.load(open(sys.argv[1]))
+from fetch import part,use
+A=json.load(open(sys.argv[1]));use(A)
 for k in sys.argv[3:]:
     f=f'{sys.argv[2]}/{k}/001.npz';d=dict(np.load(f))
     if 'opened' in d: continue

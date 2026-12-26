@@ -3,7 +3,7 @@ Listen again to just those words and end them where the word itself ends: python
 import difflib,sys,os,json,glob,subprocess,time
 from multiprocessing import Pool
 from align import *
-from fetch import part
+from fetch import part,use
 LONG=4500
 OPEN={'الم','المص','الر','المر','كهيعص','طه','طسم','طس','يس','ص','حم','عسق','ق','ن'}   # the letters that open a surah are long by nature
 def find(lp,word):
@@ -41,6 +41,6 @@ def one(a):
     else: out.append((s,'not fetched'))
     return out
 if __name__=='__main__':
-    A=json.load(open(sys.argv[1]));k=sys.argv[3];J=[(f,A[k]) for f in glob.glob(f'{sys.argv[2]}/{k}/*.npz')]
+    A=json.load(open(sys.argv[1]));use(A);k=sys.argv[3];J=[(f,A[k]) for f in glob.glob(f'{sys.argv[2]}/{k}/*.npz')]
     with Pool(3) as P: R=[x for r in P.imap_unordered(one,J) for x in r]
     print(k,'trimmed',len(R),R[:8],'failed',[r for r in R if len(r)==2])

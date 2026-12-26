@@ -2,9 +2,9 @@
 python3 tawba.py /tmp/A.json <times folder> <narration> ..."""
 import sys,json
 from align import *
-from fetch import part
+from fetch import part,use
 from trim import find
-A=json.load(open(sys.argv[1]));T=[w for v in text(9) for w in v]
+A=json.load(open(sys.argv[1]));use(A);T=[w for v in text(9) for w in v]
 for k in sys.argv[3:]:
     f=f'{sys.argv[2]}/{k}/009.npz';d=dict(np.load(f))
     if 'opened' in d: continue

@@ -3,7 +3,7 @@ python3 skip.py /tmp/A.json <times folder> <narration>"""
 import sys,os,json,glob,subprocess
 from multiprocessing import Pool
 from align import *
-from fetch import part
+from fetch import part,use
 LIM=4000
 def one(a):
     f,url=a;d=dict(np.load(f))
@@ -18,7 +18,7 @@ def one(a):
         out.append((s,int(i),round(L,1),'letters/s',round(len(mid)/max(L-2,1),2),'loud',round(rms,4),int(i) in sk))
     d['skip']=np.array(sk,int);np.savez_compressed(f,**d);return out
 if __name__=='__main__':
-    A=json.load(open(sys.argv[1]));k=sys.argv[3];J=[(f,A[k]) for f in glob.glob(f'{sys.argv[2]}/{k}/*.npz')]
+    A=json.load(open(sys.argv[1]));use(A);k=sys.argv[3];J=[(f,A[k]) for f in glob.glob(f'{sys.argv[2]}/{k}/*.npz')]
     with Pool(3) as P: R=[x for r in P.imap_unordered(one,J) for x in r]
     b=[r for r in R if r[-1] is True];v=[r[4] for r in R if len(r)>2]
     print(k,'gaps',len(R),'empty',len(b),'seconds empty',round(sum(r[2] for r in b)),sorted(b,key=lambda r:-r[2])[:5],'letters/s hist',np.histogram(v,[0,.1,.2,.4,.6,1,2,9])[0],'failed',[r for r in R if len(r)==2])
