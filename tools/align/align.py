@@ -102,7 +102,7 @@ def job(k,base,s,out):
     if os.path.exists(o): return k,s,0,1.
     os.makedirs(f'{out}/{k}',exist_ok=True);p=f'{out}/{k}/{s:03d}.mp3';t=time.time()
     for n in range(6):
-        r=subprocess.run(['curl','-sfL','-m','900','-o',p,base.replace('/download/','/cors/')+f'{s:03d}.mp3']).returncode
+        r=subprocess.run(['curl','-sfL','-m','900','-o',p,base[s-1].replace('/download/','/cors/')]).returncode
         if r==0 and os.path.getsize(p)>9000: break
         time.sleep(4*n+2)
     else: return k,s,-1,0.

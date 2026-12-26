@@ -9,7 +9,10 @@
             audio:  a web address that ends in "/" and holds 001.mp3 to 114.mp3,
                     or the address of one .mp3 with the whole Quran, or "" while there is none
             by:     who is reciting
-            swap:   surahs that play from another file, because the first one is cut short       */
+            swap:   surahs that play from another file, because the first one is cut short
+            more:   other reciters of the same narration, each with audio, by and swap as above, and
+                    times: the name of its word times (m/t-<times>.js)
+                    title: set when the files are named "001 - الفاتحة.mp3"; holds the names spelled another way */
 const MADINA={
  pages:604,
  sp:[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604],
@@ -46,6 +49,11 @@ const MUSHAFS={
 };
 const Q3='https://cdn.mp3quran.net/audio/';
 const IA='https://archive.org/download/';
+/* Mishary Al-Afasy: the narrations that he has recorded in full */
+const AFASY='مشاري راشد العفاسي',SPELL={82:'الإنفطار',84:'الإنشقاق'};
+const AFASY_KHALAF={times:'khalaf-ashir-afasy',audio:IA+'alafasy-2024/',by:AFASY};
+/* his newer Shu'ba recording stops at surah 77; the older one has the rest (its files 108 and 109 are named the wrong way round) */
+const AFASY_SHUBA=Object.fromEntries(['النبأ','النازعات','عبس','التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق','الأعلى','الغاشية','الفجر','البلد','الشمس','الليل','الضحى','الشرح','التين','العلق','القدر','البينة','الزلزلة','العاديات','القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون','الكوثر','الكافرون','النصر','المسد','الإخلاص','الفلق','الناس'].map((n,i)=>[({108:109,109:108})[78+i]||78+i,{audio:IA+'s1106dddddddddd/'+encodeURIComponent(String(78+i).padStart(3,'0')+' - '+n+'.mp3')}]));
 const READERS=[
  {name:'نافع المدني',of:'عن نافع',n:[
   {id:'qalun',name:'قالون',mushaf:'qalun',audio:Q3+'mahmoud-husary/r5/',by:'محمود خليل الحصري'},
@@ -58,17 +66,21 @@ const READERS=[
   {id:'susi',name:'السوسي',mushaf:'susi',audio:IA+'Al-Quran_riwayat_As-Soosi_tilawat_abdulRashid_Sufi/',by:'عبد الرشيد صوفي'}]},
  {name:'ابن عامر الشامي',of:'عن ابن عامر',n:[
   {id:'hisham',name:'هشام',mushaf:'hisham',audio:IA+'nabil-hatim_hichem/',by:'نبيل حتيم'},
-  {id:'ibn-dhakwan',name:'ابن ذكوان',mushaf:'ibn-dhakwan',audio:Q3+'muftah-saltani/r5/',by:'مفتاح السلطني'}]},
+  {id:'ibn-dhakwan',name:'ابن ذكوان',mushaf:'ibn-dhakwan',audio:Q3+'muftah-saltani/r5/',by:'مفتاح السلطني',
+   more:[{times:'ibn-dhakwan-afasy',audio:IA+'ddddddddd240822/',title:SPELL,by:AFASY}]}]},
  {name:'عاصم الكوفي',of:'عن عاصم',n:[
-  {id:'shuba',name:'شعبة',mushaf:'shuba',audio:Q3+'ahmad-deeban/r2/',by:'أحمد ديبان'},
-  {id:'hafs',name:'حفص',mushaf:'hafs',audio:Q3+'mahmoud-husary/r1/',by:'محمود خليل الحصري'}]},
+  {id:'shuba',name:'شعبة',mushaf:'shuba',audio:Q3+'ahmad-deeban/r2/',by:'أحمد ديبان',
+   more:[{times:'shuba-afasy',audio:IA+'e61105_eeeeeeeaa/',title:{},by:AFASY,swap:AFASY_SHUBA}]},
+  {id:'hafs',name:'حفص',mushaf:'hafs',audio:Q3+'mahmoud-husary/r1/',by:'محمود خليل الحصري',
+   more:[{times:'hafs-afasy',audio:Q3+'mishary-alafasy/r1/',by:AFASY}]}]},
  {name:'حمزة الكوفي',of:'عن حمزة',n:[
   {id:'khalaf',name:'خلف',mushaf:'khalaf',audio:IA+'AbdulrasheedSoufi/',by:'عبد الرشيد صوفي'},
   {id:'khallad',name:'خلاد',mushaf:'khallad',audio:IA+'Al-Quran_riwayat_Khallad_tilawat_Moftah_Assultany/',by:'مفتاح السلطني',
    swap:{9:{audio:IA+'sltny-khllad-an-hamza/009.mp3'}}}]},
  {name:'الكسائي الكوفي',of:'عن الكسائي',n:[
   {id:'abu-harith',name:'أبو الحارث',mushaf:'abu-harith',audio:IA+'002_20210502/',by:'مفتاح السلطني'},
-  {id:'duri-kisai',name:'الدوري',mushaf:'duri-kisai',audio:Q3+'muftah-saltani/r2/',by:'مفتاح السلطني'}]},
+  {id:'duri-kisai',name:'الدوري',mushaf:'duri-kisai',audio:Q3+'muftah-saltani/r2/',by:'مفتاح السلطني',
+   more:[{times:'duri-kisai-afasy',audio:IA+'s02509sssssssssss/',title:SPELL,by:AFASY}]}]},
  {name:'أبو جعفر المدني',of:'عن أبي جعفر',n:[
   {id:'ibn-wardan',name:'ابن وردان',mushaf:'ibn-wardan',audio:IA+'002_20210429_20210429_0736/',by:'أحمد خليل شاهين'},
   {id:'ibn-jammaz',name:'ابن جماز',mushaf:'ibn-jammaz',audio:IA+'002_20210430/',by:'مفتاح السلطني'}]},
@@ -79,6 +91,8 @@ const READERS=[
    swap:{12:{audio:IA+'way2sona_20160115_2312/raoh_012.mp3',by:'يوسف بن نوح أحمد'}}}]},
  {name:'خلف العاشر',of:'عن خلف العاشر',n:[
   {id:'ishaq',name:'إسحاق',mushaf:'ishaq',audio:IA+'ishaq_an_khalaf/',by:'مفتاح السلطني',
+   more:[AFASY_KHALAF],
    swap:{46:{audio:IA+'eshaq-3n-khaz/Eshaq-3n-Khalaf_046.mp3',by:'يوسف بن نوح أحمد'}}},
-  {id:'idris',name:'إدريس',mushaf:'idris',audio:IA+'002_20210423/',by:'مفتاح السلطني'}]}
+  {id:'idris',name:'إدريس',mushaf:'idris',audio:IA+'002_20210423/',by:'مفتاح السلطني',
+   more:[AFASY_KHALAF]}]}
 ];

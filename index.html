@@ -96,6 +96,8 @@ input[type=range]{width:100%;accent-color:var(--blue);height:32px;margin:0}
 #bot>*{max-width:560px;margin-inline:auto}
 .seg{display:flex;border:1.5px solid var(--blue);border-radius:12px;overflow:hidden}
 .seg button{flex:1;min-height:46px;color:var(--blue);font-size:17px}
+.who{margin-top:8px!important;border-color:var(--line)}.who[hidden]{display:none}
+.who button{min-height:44px;padding:0 6px;font-size:14px;color:var(--ink)}
 .seg button.on{background:var(--blue);color:#fff}
 .play{display:flex;align-items:center;gap:12px;margin-top:10px}
 #pp{flex:none;width:54px;height:54px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
@@ -162,6 +164,7 @@ input[type=range]{width:100%;accent-color:var(--blue);height:32px;margin:0}
 
 <div id="bot">
   <div class="seg" id="seg"></div>
+  <div class="seg who" id="who" role="group" aria-label="القارئ" hidden></div>
   <div class="play">
     <button id="pp" aria-label="تشغيل"></button>
     <div class="pt"><b id="ptitle"></b><small id="pby"></small></div>
@@ -213,6 +216,12 @@ const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const pad=n=>String(n).padStart(3,'0');
 const store={get(k,d){try{const v=localStorage.getItem('q10.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('q10.'+k,JSON.stringify(v))}catch(e){}}};
 
+/* the reciter that was chosen, in every narration that has a recitation by them, else the first reciter of the narration */
+let who=store.get('who','');
+const voices=id=>[{times:id,...NAR[id]},...NAR[id].more||[]];
+const voice=id=>{const v=voices(id);return v.find(x=>x.by===who)||v[0]};
+const tid=id=>voice(id).times;
+
 let N,M,cur=1,curS=0,slides=[],mark=0;
 const surOf=p=>{let i=0;for(let k=0;k<114;k++)if(M.sp[k]<=p)i=k;return i};
 const juzOf=p=>{let j=0;for(let k=0;k<30;k++)if(M.jp[k]<=p)j=k;return j+1};
@@ -235,7 +244,7 @@ function choose(id,p,s){
   $('#rng').max=M.pages;
   $('#qname').textContent=N.full;
   $('#seg').innerHTML=N.reader.n.map(n=>`<button data-id="${n.id}" class="${n.id===id?'on':''}" aria-pressed="${n.id===id}">${n.name}</button>`).join('');
-  store.set('nar',id);if(typeof last!=='undefined'){last=null;fresh=false;$('#mini').classList.remove('show')}
+  showWho();store.set('nar',id);if(typeof last!=='undefined'){last=null;fresh=false;$('#mini').classList.remove('show')}
   mark=store.get('mark.'+id,0);
   $('#msg').textContent='';
   go(p||(old&&old!==EMPTY&&M!==EMPTY?moved(old,sur,page):M.sp[sur]),false,sur);
@@ -354,8 +363,11 @@ document.addEventListener('keydown',e=>{
   if(e.target.matches('input'))return;
   if(e.key==='ArrowLeft')go(cur+1,true);if(e.key==='ArrowRight')go(cur-1,true)});
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.id!==N.id)choose(b.dataset.id)});
+function showWho(){const v=voices(N.id),c=voice(N.id);$('#who').hidden=v.length<2;$('#who').innerHTML=v.length<2?'':v.map(x=>`<button data-by="${x.by}" class="${x.times===c.times?'on':''}" aria-pressed="${x.times===c.times}">${x.by}</button>`).join('')}
+$('#who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.by===voice(N.id).by)return;
+  stop();who=b.dataset.by;store.set('who',who);T=null;last=null;fresh=false;$('#mini').classList.remove('show');$('#msg').textContent='';showWho();showPlayer();mark_()});
 $('#qbtn').onclick=()=>{
-  $('#qlist').innerHTML=READERS.map(r=>`<div class="rd"><h3>${r.name}</h3><div>${r.n.map(n=>{const h=[n.mushaf&&'مصحف',(n.audio||saved(n.id).length)&&'صوت'].filter(Boolean).join(' + ');return`<button data-id="${n.id}" class="${n.id===N.id?'on':''}">${n.name}<small>${h||'لم يُضَف بعد'}</small></button>`}).join('')}</div></div>`).join('')+'<p class="src">صفحات المصاحف مأخوذة كما هي من ملفات PDF: الشبكة الإسلامية islamweb.net، ومصحف المدينة النبوية (ورش وقالون)، ومصاحف نور (حفص وشعبة)، والتلاوات من mp3quran.net و archive.org</p>';
+  $('#qlist').innerHTML=READERS.map(r=>`<div class="rd"><h3>${r.name}</h3><div>${r.n.map(n=>{const h=[n.mushaf&&'مصحف',(n.audio||saved(n.id).length)&&'صوت'].filter(Boolean).join(' + ')+(n.more?' · العفاسي':'');return`<button data-id="${n.id}" class="${n.id===N.id?'on':''}">${n.name}<small>${h||'لم يُضَف بعد'}</small></button>`}).join('')}</div></div>`).join('')+'<p class="src">صفحات المصاحف مأخوذة كما هي من ملفات PDF: الشبكة الإسلامية islamweb.net، ومصحف المدينة النبوية (ورش وقالون)، ومصاحف نور (حفص وشعبة)، والتلاوات من mp3quran.net و archive.org</p>';
   sheet('qsheet');$('#qlist .on').scrollIntoView({block:'center'})};
 $('#qlist').addEventListener('click',e=>{const b=e.target.closest('button');if(b){choose(b.dataset.id);sheet()}});
 
@@ -395,30 +407,30 @@ $('#del').onclick=async e=>{const b=e.currentTarget;
 /* recitation */
 let now=null,url='',tok=0,shown=null;
 const I={play:'<svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
-const linkTo=(n,s)=>n.swap?.[s+1]?.audio||n.audio+pad(s+1)+'.mp3';   // swap: another file for a surah whose recording is cut short
-function find(id,s){const n=NAR[id],k=id+'/'+pad(s+1),f=id+'/full',one=/\.mp3$/i.test(n.audio);
+const linkTo=(n,s)=>n.swap?.[s+1]?.audio||n.audio+(n.title?encodeURIComponent(pad(s+1)+' - '+(n.title[s+1]||SN[s])+'.mp3'):pad(s+1)+'.mp3');   // swap: another file for a surah whose recording is cut short
+function find(id,s){const n=voice(id),k=id+'/'+pad(s+1),f=id+'/full',one=/\.mp3$/i.test(n.audio);
   if(keys.includes(k))return{id,s,key:k};
   if(keys.includes(f))return{id,s:-1,key:f};
   if(n.audio&&!one)return{id,s,link:linkTo(n,s)};
   if(one)return{id,s:-1,link:n.audio};
   return null}
-const same=(a,b)=>a&&b&&a.id===b.id&&a.s===b.s&&a.key===b.key&&a.part===b.part;
+const same=(a,b)=>a&&b&&a.id===b.id&&(a.part||a.link===b.link)&&a.s===b.s&&a.key===b.key&&a.part===b.part;
 const fmt=t=>{t=Math.floor(t||0);const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=String(t%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`};
 function showPlayer(){if(!N)return;
   const w=find(N.id,curS),on=same(w,now),playing=!!on&&!au.paused;
   $('#ptitle').textContent=w&&w.s<0?'المصحف كامل':'سورة '+SN[curS];
-  $('#pby').textContent=!w?'لم تُضَف تلاوة هذه الرواية بعد':w.key?'من ملفاتك':NAR[N.id].swap?.[curS+1]?.by||NAR[N.id].by;
+  $('#pby').textContent=!w?'لم تُضَف تلاوة هذه الرواية بعد':w.key?'من ملفاتك':voice(N.id).swap?.[curS+1]?.by||voice(N.id).by;
   if(shown!==playing){shown=playing;$('#pp').innerHTML=playing?I.pause:I.play}$('#pp').setAttribute('aria-label',playing?'إيقاف مؤقت':'تشغيل');
   $('#seek').hidden=!on;showMini();
   if(on){$('#t0').textContent=fmt(au.currentTime);const d=isFinite(au.duration)?au.duration:0;$('#t1').textContent=fmt(d);if(!drag)$('#pos').value=d?au.currentTime/d*1000:0}}
 function stop(){tok++;au.pause();au.removeAttribute('src');now=null;list=[];clearTimeout(endT);if(url)URL.revokeObjectURL(url);url='';showPlayer()}
 async function ready(id){   // word places and times, so that the words light up during a whole surah too
-  const m=NAR[id].mushaf;try{const[p,t]=await Promise.all([places(m),times(id)]);if(N.id===id&&!now?.part){P=Object.assign(p,{m});T=Object.assign(t,{id})}}catch(e){}}
+  const m=NAR[id].mushaf,k=tid(id);try{const[p,t]=await Promise.all([places(m),times(id)]);if(N.id===id&&tid(id)===k&&!now?.part){P=Object.assign(p,{m});T=Object.assign(t,{id:k})}}catch(e){}}
 async function play(w){
   stop();const t=tok;now=w;seen=0;fresh=false;$('#msg').textContent='';
   let src=w.link;
   if(w.part){list=w.part;return piece(0,t)}
-  if(w.link&&!w.key&&(!T||T.id!==w.id))ready(w.id);
+  if(w.link&&!w.key&&(!T||T.id!==tid(w.id)))ready(w.id);
   if(w.key){const f=mem[w.key]||await tx('readonly',s=>s.get(w.key)).catch(()=>null);if(t!==tok)return;if(!f)return fail();src=url=URL.createObjectURL(f)}
   au.src=src;
   if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:w.s<0?'المصحف كامل':'سورة '+SN[w.s],artist:NAR[w.id].full,album:'القراءات العشر'});
@@ -451,7 +463,7 @@ async function places(id){   // the words of a Mushaf, page by page and surah by
   return placed[id]||(placed[id]=(async()=>{const P=await open_('p-'+(MUSHAFS[id]?.scan||id)),by=Array.from({length:114},()=>[]);
     const pages=P.map((L,p)=>L.map(r=>{const o={s:r[0],y0:r[1],y1:r[2],u:[]};for(let i=3;i<r.length;i+=4){const u={x0:r[i],x1:r[i+1],w:r[i+2],e:r[i+3],p:p+1,r:o};o.u.push(u);by[r[0]].push(u)}return o}));
     return{pages,by}})().catch(e=>{delete placed[id];throw e}))}
-async function times(id){const T=await open_('t-'+id);
+async function times(id){const T=await open_('t-'+tid(id));
   return T.map(q=>{if(!q||q.a)return q;q.a=[];q.z=[];let t=0;for(let i=0;i<q.t.length;i+=2){t+=q.t[i]*10;q.a.push(t);q.z.push(t+q.t[i+1]*10)}
     if(q.v){q.c=[0];for(const v of q.v)q.c.push(q.c[q.c.length-1]+v)}return q}),T}
 /* a time in ms to a place in the file, and back to the time of that place */
@@ -487,7 +499,7 @@ function verse(s,w){const U=P.by[s];let i=0;while(i<U.length-1&&U[i+1].w<=w)i++;
   return[a?U[a].w:0,z+1<U.length?Math.max(U[a].w,U[z+1].w-1):T[s].a.length-1]}
 function phrase(s,w){const q=T[s],[v0,v1]=verse(s,w);let a=w,z=w;while(a>v0&&q.a[a]-q.z[a-1]<100)a--;while(z<v1&&q.a[z+1]-q.z[z]<100)z++;return[a,z]}   // up to where the reciter pauses, never past the verse
 function range(m,u){
-  const s=u.r.s,q=T[s],g=(s,a,z)=>({s,wa:a,wz:z,a:T[s].a[a],z:T[s].z[z],link:linkTo(NAR[N.id],s)});
+  const s=u.r.s,q=T[s],g=(s,a,z)=>({s,wa:a,wz:z,a:T[s].a[a],z:T[s].z[z],link:linkTo(voice(N.id),s)});
   if(m==='word'){const U=P.by[s],i=U.indexOf(u),n=U[i+1]?U[i+1].w-1:q.a.length-1;return[g(s,u.w,Math.max(u.w,Math.min(n,u.w+2)))]}
   if(m==='phrase')return[g(s,...phrase(s,u.w))];
   if(m==='ayah')return[g(s,...verse(s,u.w))];
@@ -496,7 +508,7 @@ function range(m,u){
 /* sound may only start from a tap on iPhone, so wake the player inside the tap and fill it afterwards */
 const HUSH='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';let awake=false;
 function wake(){if(awake||now)return;awake=true;au.src=HUSH;au.play().catch(()=>{})}
-async function timed(id){if(!T||T.id!==id){T=null;try{const x=await times(id);if(id===N.id)T=Object.assign(x,{id})}catch(e){}}return T}
+async function timed(id){const k=tid(id);if(!T||T.id!==k){T=null;try{const x=await times(id);if(id===N.id&&k===tid(id))T=Object.assign(x,{id:k})}catch(e){}}return T}
 /* choose: light up what would be played, without any sound */
 async function pick(u){
   const id=N.id;last={id,u,sel:[[u.r.s,u.w,u.w]]};fresh=true;$('#mini').classList.add('show');$('#mmsg').textContent='';
@@ -544,7 +556,7 @@ function mark_(s=-1,w=-1){
     for(const u of hit)box(u,u,r,'now')}
   pg.append(L)}
 function follow(){
-  if(!now||au.paused||!T||T.id!==now.id||now.id!==N.id||!P||P.m!==N.mushaf||!(now.part||now.link)||!T[now.s])return;
+  if(!now||au.paused||!T||T.id!==tid(now.id)||now.id!==N.id||!P||P.m!==N.mushaf||!(now.part||now.link)||!T[now.s])return;
   const g=now.part?list[at]:null,s=g?g.s:now.s,q=T[s];if(!g&&q.v&&now.seeked)return mark_();   // after a jump, the clock of a variable-rate file cannot be trusted
   const ms=(g?g.t0||0:0)+au.currentTime*1000;let a=0,z=q.a.length-1;if(ms<q.a[0]-50)return mark_();while(a<z){const m=(a+z+1)>>1;q.a[m]<=ms+40?a=m:z=m-1}
   if(g)a=Math.max(g.wa,Math.min(g.wz,a));
